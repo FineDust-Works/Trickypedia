@@ -64,6 +64,7 @@ article p{margin:0 0 18px}
   background:repeating-linear-gradient(90deg,var(--bar) 0 calc(var(--u) - 2px),transparent calc(var(--u) - 2px) var(--u))}
 h1 .b{--bar:var(--bar-title);--bar2:var(--bar2-title)}
 .b.alt{--bar:var(--bar2)}
+.b.seal{background:#000;box-shadow:inset 0 0 0 1px var(--bar);max-width:100%}
 .g{border-bottom:2px solid #59666c;padding-bottom:3px;margin:0 1.5px}
 h1 .g{border-color:var(--bar2-title)}
 .f{color:var(--free)}
@@ -178,7 +179,7 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600
   <div id="ex"></div>
   <h3>알아 두면 좋은 것</h3>
   <ul>
-    <li>제목의 괄호 안은 맞히지 않아도 됩니다.</li>
+    <li>제목의 괄호 안과 외국어는 맞히지 않아도 됩니다. 한글이나 숫자가 없는 제목은 제목 전체를 입력하면 정답입니다.</li>
     <li>목록의 단어를 누르면 본문 속 위치로 이동합니다.</li>
     <li>풀던 게임은 홈에서 이어할 수 있습니다.</li>
   </ul>
@@ -517,8 +518,10 @@ function clean(raw){
    내용어 하나가 '단위'이고, 단위의 key(명사는 그대로, 용언은 기본형)가 같으면 함께 열린다. */
 const isHan=c=>c>="가"&&c<="힣";
 const eun=w=>{const c=w[w.length-1];return isHan(c)?((c.charCodeAt(0)-0xAC00)%28?"은":"는"):"은(는)"};
-const LEX=/[가-힣]+|\p{Nd}+|[\p{Script=Latin}\p{M}]+|[\p{L}\p{M}\p{Nl}]+/gu;
-const FREE=new Set("이 그 저 이것 그것 저것 여기 거기 그녀 이런 그런 저런 이러한 그러한 및 등 등등 수 것 때 때문 바 채 뿐 데 줄 더 또 또한 즉 약 각 각각 그리고 그러나 하지만 그래서 따라서 또는 혹은 한편 및 매우 가장 잘 못 안 다시 이미 바로 아직 거의 모두 함께 서로 특히 주로 경우 이후 이전 동안 중 후 전 간 내 외 당시 현재 정도 여러 모든 다른 어떤 이렇다 그렇다 저렇다 어떻다 이러하다 그러하다 저러하다 어떠하다 그러므로 그런데 그리하여 이와 이처럼 그처럼 더는 많이 같이 없이 불구하다 더불다 말미암다 인하다 비하다 있다 없다 하다 되다 같다 않다 이다 아니다 위하다 대하다 통하다 의하다 따르다 관하다 많다".split(" "));
+// 한글도 숫자도 아닌 글자(외국어)는 Coca-Cola, U.S.A처럼 이어진 것까지 한 덩어리로 본다. 게임 중에는 열리지 않는다
+const LEX=/[가-힣]+|\p{Nd}+|(?:(?=\p{Script=Hangul})[^\P{L}가-힣])+|(?:(?!\p{Script=Hangul})[\p{L}\p{M}\p{Nl}])+(?:['’.&‐‑-](?:(?!\p{Script=Hangul})[\p{L}\p{M}\p{Nl}])+)*/gu;
+const isForeign=w=>!/^[\p{Script=Hangul}\p{Nd}]/u.test(w);
+const FREE=new Set("이 그 저 이것 그것 저것 여기 거기 그녀 이런 그런 저런 이러한 그러한 및 등 등등 수 것 때 때문 바 채 뿐 데 줄 더 또 또한 즉 약 각 각각 그리고 그러나 하지만 그래서 따라서 또는 혹은 한편 및 매우 가장 잘 못 안 다시 이미 바로 아직 거의 모두 함께 서로 특히 주로 경우 이후 이전 동안 중 후 전 간 내 외 당시 현재 정도 여러 모든 다른 어떤 이렇다 그렇다 저렇다 어떻다 이러하다 그러하다 저러하다 어떠하다 그러므로 그렇지만 그런데 그리하여 이와 이처럼 그처럼 더는 많이 같이 없이 불구하다 더불다 말미암다 인하다 비하다 있다 없다 하다 되다 같다 않다 이다 아니다 위하다 대하다 통하다 의하다 따르다 관하다 많다".split(" "));
 let garu=null;
 const garuReady=(async()=>{
   const un=async id=>{const b=atob(document.getElementById(id).textContent.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
@@ -553,7 +556,7 @@ function owners(surf,toks){
   return own;
 }
 // 조사와 '이다'로만 된 꼬리
-const JOSA="은|는|이|가|을|를|의|에|에서|에게|에게서|께|께서|와|과|로|으로|로서|으로서|로써|으로써|도|만|까지|부터|마다|보다|처럼|밖에|조차|나|이나|라도|이라도|이란|란|에는|에도|에만|에서는|에서도|에서의|에게는|에게도|와는|과는|와도|과도|와의|과의|로는|으로는|로도|으로도|로의|으로의|만이|만을|만은|만의|만으로|까지의|까지는|까지도|부터는|보다는|보다도|이다|다|이며|며|이고|고|인|이었다|였다|이었던|였던|이었으며|였으며|이었고|였고|이자|이라는|라는|이라고|라고|이라|이지만|이라고도|이어서|여서";
+const JOSA="은|는|이|가|을|를|의|에|에서|에게|에게서|께|께서|와|과|로|으로|로서|으로서|로써|으로써|도|만|까지|까지나|만큼|부터|마다|보다|처럼|밖에|조차|나|이나|라도|이라도|이란|란|에는|에도|에만|에서는|에서도|에서의|에게는|에게도|와는|과는|와도|과도|와의|과의|로는|으로는|로도|으로도|로의|으로의|만이|만을|만은|만의|만으로|까지의|까지는|까지도|부터는|보다는|보다도|이다|다|이며|며|이고|고|인|이었다|였다|이었던|였던|이었으며|였으며|이었고|였고|이자|이라는|라는|이라고|라고|이라|이지만|이라고도|이어서|여서|이라도|이라면|라면";
 const TAIL=new RegExp("^들?(?:"+JOSA+")$|^들$"),ENDS=JOSA.split("|").sort((a,b)=>b.length-a.length);
 const coda=c=>isHan(c)?(c.charCodeAt(0)-0xAC00)%28:0;
 // 앞말의 받침에 맞는 조사인가
@@ -584,11 +587,13 @@ function place(safe,toks){
     g.forEach((t,k)=>{
       const n=(g[k+1]||next)?.pos||"",m=g[k+2]?.pos||"",v=g[k-1];
       // 어미 뒤의 의존 명사와 보조사 (쉬우면+서, 하는+지, 가까울+수록)
-      if(v&&/^E/.test(v.pos)&&t.kd!=="f"&&/^(서|지|가|게|데|건|걸|수록|만큼|뿐|대로|듯|만|채|바|것|수|때|줄)$/.test(t.text)&&(t.text!=="가"||t.kd==="n"))t.kd="f";
-      if(t.kd==="v"&&(!/^E/.test(n)||(/^E[CF]/.test(n)&&/^NN[GP]/.test(m)&&g[k+2].text!=="서")||(n==="ETM"&&/^NN[GP]/.test(m)&&!/^(수록|만큼|때|때문|곳|날|해|뒤|후|지|가|게|데|건|걸|뿐|대로|듯|만|채|바|것|수|줄)$/.test(g[k+2].text))))t.bad=true;
+      if(v&&/^E/.test(v.pos)&&t.kd!=="f"&&/^(서|지|가|게|데|건|걸|수록|만큼|뿐|대로|듯|만|채|바|것|수|때|줄|뻔|터|테)$/.test(t.text)&&(!/^[터테]$/.test(t.text)||/^(VCP|E)/.test(g[k+1]?.pos||""))&&(t.text!=="가"||t.kd==="n"))t.kd="f";
+      if(t.kd==="v"&&(!/^E/.test(n)||(/^E[CF]/.test(n)&&/^NN[GP]/.test(m)&&g[k+2].text!=="서")||(n==="ETM"&&/^NN[GP]/.test(m)&&!/^(수록|만큼|때|때문|곳|날|해|뒤|후|지|가|게|데|건|걸|뿐|대로|듯|만|채|바|것|수|줄|뻔)$/.test(g[k+2].text))))t.bad=true;
       if(t.pos==="ETM"&&/^J/.test(n)&&g[k+1]&&g[k+1].text!=="가"&&v?.kd==="v")v.bad=true;
       if(g[k+1]&&/^N/.test(n)&&(t.pos==="IC"||(/^J/.test(t.pos)&&(!v||(t.text.length===1&&t.text!=="도")))))t.bad=true;
-      if(t.pos==="NNP"&&v&&/^(N|XR|XPN)/.test(v.pos))t.bad=true;
+      if(t.pos==="NNP"&&v&&/^(N|XR|XPN|MM)/.test(v.pos)&&!(v.pos==="MM"&&t.text.length>1))t.bad=true;   // 본+넬
+      if(/^E/.test(t.pos)&&v&&/^(N|M|IC)/.test(v.pos)&&g[k+1]&&/^N/.test(n))v.bad=true;
+      if(/^E[CF]/.test(t.pos)&&v?.pos==="VCP"&&g[k+1]&&/^NN[GP]/.test(n))t.bad=true;                    // 네+아+폴리스
       if(k===2&&/^N/.test(t.pos)&&g[0].kd==="n"&&g[1].kd==="n"&&g[0].text.length+g[1].text.length===2)t.bad=true;
       // 인+하, 비+하는 '의하다, 대하다'처럼 한 용언으로 본다
       if(k===0&&/^(인|비)$/.test(t.text)&&t.kd==="n"&&/^XS[VA]$/.test(n)&&g[k+1]?.text==="하"){t.text+="하";t.kd="v";t.pos="VV";g[k+1].text=""}
@@ -604,7 +609,7 @@ function units(w,at){
   for(let i=0;i<w.length;i++){const t=at[i],p=seg[seg.length-1];if(p&&(p.t===t||!t))p.b=i+1;else seg.push({a:i,b:i+1,t,kd:t?t.kd:"n"})}
   for(const s of seg)if(s.kd==="s"&&/^(들|적|님)$/.test(w.slice(s.a,s.b))&&s.a)s.kd="f";
   // 면+서, 고+서야, 으로+써
-  seg.forEach((s,i)=>{const p=seg[i-1];if(p&&p.kd==="f"&&s.kd!=="f"&&((/^E/.test(p.t?.pos)&&w.slice(s.a,s.b)==="서")||(w[s.a-1]==="로"&&w.slice(s.a,s.b)==="써")))s.kd="f"});
+  seg.forEach((s,i)=>{const p=seg[i-1];if(p&&p.kd==="f"&&s.kd!=="f"&&((/^E/.test(p.t?.pos)&&w.slice(s.a,s.b)==="서")||(w[s.a-1]==="로"&&w.slice(s.a,s.b)==="써")||(/^[JE]/.test(p.t?.pos)&&w.slice(s.a,s.b)==="는")))s.kd="f"});
   // 명사 뒤에 조사만 남았는데 용언으로 읽었으면 조사로 본다 (이야기+들을, 총소리+가)
   const v=seg.findIndex(s=>s.kd==="v");
   if(v>0&&seg.slice(0,v).every(s=>s.kd==="n"||s.kd==="s")&&TAIL.test(w.slice(seg[v].a))&&fits(w.slice(0,seg[v].a),w.slice(seg[v].a)))seg.splice(v,seg.length,{a:seg[v].a,b:w.length,t:null,kd:"f"});
@@ -617,7 +622,10 @@ function units(w,at){
   const out=[];
   for(const s of seg){
     const p=out[out.length-1],n=s.kd==="n"||s.kd==="s",solo=p&&(p.b-p.a===1||(p.t&&p.t.pos==="XPN"));
-    if(n&&p&&p.kd==="n"&&p.b===s.a&&(s.kd==="s"||s.b-s.a===1||solo)){p.b=s.b;p.t=null}
+    // 의존 명사는 앞말과 따로 본다 (전쟁+때, 행성+간). 한동안, 순식간, 시간처럼 굳은 말은 그대로
+    const q=seg[seg.indexOf(s)+1],pw=p&&w.slice(p.a,p.b),dep=p&&s.t&&s.t.text===w.slice(s.a,s.b)&&(!q||q.kd==="f")&&(pw.length>1||/^[년월일세회]$/.test(pw))&&
+      (/^(때|동안|등)$/.test(s.t.text)||(s.t.text==="중"&&s.t.pos==="NNB")||(s.t.text==="간"&&s.t.pos==="XSN"&&!/[시기공순구인년월]$/.test(pw)))&&(strange(pw+s.t.text)||!isRoot(pw+s.t.text));
+    if(n&&!dep&&p&&p.kd==="n"&&p.b===s.a&&(s.kd==="s"||s.b-s.a===1||solo)){p.b=s.b;p.t=null}
     else out.push({...s,kd:n?"n":s.kd});
   }
   return out.map(s=>{
@@ -633,9 +641,10 @@ function evidence(blocks){
   const seen=new Map(),out=new Set();
   for(const b of blocks)for(const w of new Set(b.text.match(/[가-힣]+/g)||[])){
     const add=(x,j)=>{if(x.length>1){if(!seen.has(x))seen.set(x,new Set());seen.get(x).add(j)}};
-    add(w,"");for(const j of SURE)if(w.length>j.length+1&&w.endsWith(j)&&fits(w.slice(0,-j.length),j))add(w.slice(0,-j.length),j);
+    add(w,"");let two=false;
+    for(const j of SURE)if(w.length>j.length+1&&w.endsWith(j)&&fits(w.slice(0,-j.length),j)){if(two&&j==="의")continue;if(/^[와과]의$/.test(j))two=true;add(w.slice(0,-j.length),j)}
   }
-  for(const [x,js] of seen)if(js.size>1&&[...js].some(j=>/^(의|를|에서|에게|와|과|으로)$/.test(j)))out.add(x);
+  for(const [x,js] of seen)if(js.size>1&&!/..들$/.test(x)&&[...js].some(j=>/^(의|를|에서|에게|와|과|으로)$/.test(j)))out.add(x);
   return out;
 }
 // 관형사는 뒷말에 붙여 써도 따로 본다 (전세계, 각반지름)
@@ -649,11 +658,21 @@ function odd(u,glued){
   if(h>0&&!glued&&u[h].kd!=="v"&&u[0].b===1&&u[0].kd!=="v"&&!DET.test(u[0].surf))return 2;   // 안+인수, 수+십년
   if(h>0&&!glued&&u[h].kd==="v"&&u[0].fn)return 2;                                          // 만+드는데
   if(u.some((x,i)=>i&&x.kd==="v"&&!x.free&&u[i-1].kd==="n"&&!LIGHT.test(x.key)))return 1;    // 프리스+틀리는
+  if(u.some((x,i)=>i>1&&x.kd==="v"&&!x.free&&u[i-1].fn&&/^(도|이|가|은|는|로|의)$/.test(u[i-1].surf)&&u[i-2].kd==="n"))return 1;   // 현실+도+피하던
+  if(u.length>1&&u[0].b===1&&u[0].kd==="n"&&!u[0].free&&u[1].b===2&&u[1].kd==="v"&&!u[1].free&&!LIGHT.test(u[1].key)&&(u.length<3||TAIL.test(u.slice(2).map(x=>x.surf).join(""))))return 1;   // 섹+커
+  if(u.some((x,i)=>i&&x.kd==="v"&&u[i-1].kd==="v"&&x.b-x.a===1&&u[i-1].b-u[i-1].a===1&&!x.free&&!LIGHT.test(x.key)))return 1;   // 가+까+우나
+  if(u.some((x,i)=>i&&u[i+1]&&x.kd==="a"&&!x.free&&x.b-x.a===1&&u[i-1].kd==="n"&&u[i+1].kd==="n"))return 2;   // 맨+덜+브로
   return 0;
 }
 const topn=w=>{if(!tops.has(w))tops.set(w,garu.analyze_topn(w,6));return tops.get(w)};
+// 사전에 없어 통째로 명사가 된 말인가. 사전에 있는 말은 45 안팎을 넘지 않는다
+const unsure=w=>{   // 뜻 모를 말에서 조사 앞자리. 떼지 않을 말이면 전체 길이
+  if(strange(w))return trim(w.replace(/(.{2,}[^가])가$/,"$1는"));
+  const c=units(w,place(w,topn(w)[0].tokens)),z=c[c.length-1];
+  return c.length>1&&!odd(c)&&z.fn&&/^(에서|에게|으로|을|를|은|는|과|와|의|에|가)$/.test(z.surf)&&c.slice(0,-1).every(x=>x.kd==="n")?z.a:w.length};
+const strange=w=>{const r=topn(w)[0];return !!r&&r.tokens.length===1&&r.score>50};
 // 모르는 말 끝에 붙은 뚜렷한 조사의 앞자리
-const trim=w=>{const m=w.match(/^(.{2,}?)(에서는|에서도|에게는|으로는|에는|에도|에서|에게|으로|을|를|은|는|과|와|의|에)$/);return m&&fits(m[1],m[2])?m[1].length:w.length};
+const trim=w=>{const m=w.match(/^(.{2,}?)((?:이었|였)(?:다|던|을|고|으며|으나|지만)|에서는|에서도|에게는|으로는|에는|에도|에서|에게|으로|을|를|은|는|과|와|의|에)$/);return m&&fits(m[1],m[2])?m[1].length:w.length};
 // 문맥 분석을 문서 속 근거와 차순위 해석으로 바로잡는다
 function resolve(w,at,{known,glued=false,digit=false,head=false,next=""}={}){
   if(glued&&TAIL.test(w)&&!(digit&&/^(도|만|이$|다$|고$|인$)/.test(w)))return whole(" "+w,1).slice(1).map(x=>({...x,a:0,b:w.length}));   // 〈…〉들은
@@ -667,6 +686,12 @@ function resolve(w,at,{known,glued=false,digit=false,head=false,next=""}={}){
     if(n&&(o||(v&&v.a===0&&v.key.length-1<n&&v.b<n)))return whole(w,n);
   }
   if(o===2&&FREE.has(w[0])&&TAIL.test(w.slice(1))&&fits(w[0],w.slice(1)))return whole(w,1);   // 중+이어서
+  // 두 글자 낯선 말, 조사 뒤에 용언이 붙은 말
+  if(o===1&&u[0].b===1&&u[1].b===2&&u[1].kd==="v"&&!u[1].free&&!LIGHT.test(u[1].key)&&u.length<3)return whole(w,2);
+  if(o===1)for(const r of topn(w)){
+    const c=units(w,place(w,r.tokens)),k=c.findIndex(x=>x.kd!=="n");
+    if(!odd(c,glued)&&k>1&&/^(하|되|한|된|했|됐|할|될|함|됨|해|돼)/.test(w.slice(c[k].a))&&c[k].kd!=="v")return c;
+  }
   const noun=head&&v&&u.length<3;
   if(o||noun){
     for(const r of topn(w)){
@@ -701,8 +726,8 @@ async function analyse(title,blocks,alive){
     const text=b.text,parts=[],isT=bi===0,at=morphs(text);let p=0,m;const re=new RegExp(LEX.source,"gu");
     while(m=re.exec(text)){
       if(m.index>p)parts.push(text.slice(p,m.index));
-      const w=m[0],kind=isHan(w[0])?"h":/\p{Nd}/u.test(w[0])?"d":/\p{Script=Latin}/u.test(w)?"l":"x",end=m.index+w.length;
-      const r={w,kind,open:new Uint8Array(w.length),free:new Uint8Array(w.length),title:isT};
+      const w=m[0],kind=isHan(w[0])?"h":/\p{Nd}/u.test(w[0])?"d":isForeign(w)?"s":"x",end=m.index+w.length;
+      const r={w,kind,open:new Uint8Array(w.length),free:new Uint8Array(w.length),title:isT,gloss:/^\s?\([^)가-힣]/.test(text.slice(end))};   // gloss: 이름(원어)
       if(kind!=="h")r.u=[{a:0,b:w.length,surf:w.toLowerCase(),key:w.toLowerCase()}];
       else if(tunits.has(w))r.u=tunits.get(w);
       else{
@@ -724,7 +749,8 @@ async function analyse(title,blocks,alive){
         if(kind==="h"){
           // 제목에서는 뒤에 다른 말이 이어지는 조사만 공개한다 (자유+의 여신상)
           const q=r.u[r.u.length-1],josa=!last&&r.u.length>1&&q.free&&/^(의|와|과|은|는|이|가|을|를|에|에서|로|으로)$/.test(q.surf);
-          r.u=r.u.map(x=>({...x,free:x===q&&josa}));tunits.set(w,r.u);
+          if(!last&&m.index&&/[\p{N}\p{Script=Latin}]/u.test(text[m.index-1])&&/^(의|와|과|은|는|이|가|을|를|에|에서|로|으로)$/.test(w))r.u=[{a:0,b:w.length,surf:w,key:w,free:true,fn:true}];   // 2의 거듭제곱
+          else{r.u=r.u.map(x=>({...x,free:x===q&&josa}));tunits.set(w,r.u)}
         }
         r.u.forEach(x=>{if(!x.free)tkeys.add(x.key)});
       }
@@ -745,10 +771,11 @@ async function analyse(title,blocks,alive){
     const u=r.u[r.u.length-1];let m=!u.free&&u.key===u.surf&&u.surf.match(/^(.{2,}?)(의|은|는|을|를)$/);
     if(!m&&!u.free&&u.key===u.surf&&!known.has(u.surf)){m=u.surf.match(/^(.{3,}?)(이|가|와|과)$/);if(m&&!((known.has(m[1])||keys.has(m[1]))&&fits(m[1],m[2])))m=null}
     if(!m&&!u.free&&u.key===u.surf&&u.surf.length>2){m=u.surf.match(/^(.+)(들(?:은|이|을|의|에게|과|도))$/);if(m&&/^[아버이그저오우만]$/.test(m[1]))m=null}
+    if(!m&&!u.free&&u.key===u.surf&&u.surf.length>2&&!known.has(u.surf)&&!r.gloss){const k=unsure(u.surf);if(k<u.surf.length&&fits(u.surf.slice(0,k),u.surf.slice(k)))m=[u.surf,u.surf.slice(0,k),u.surf.slice(k)]}
     if(!m)continue;
     // 긴 낯선 말은 받침에 맞는 조사로 끝나면 근거가 없어도 떼어 낸다
     const last=(m[1].charCodeAt(m[1].length-1)-0xAC00)%28,long=m[1].length>3&&(m[2]==="의"?!/[주회강정논협합동결심제발]$/.test(m[1]):(m[2]==="는"||m[2]==="를")===!last);
-    if(!keys.has(m[1])&&!known.has(m[1])&&!long&&m[2][0]!=="들")continue;
+    if(!keys.has(m[1])&&!known.has(m[1])&&!long&&m[2][0]!=="들"&&unsure(u.surf)===u.surf.length)continue;
     const cut=u.a+m[1].length;
     if(!tkeys.has(u.key)){
       r.u=[...r.u.slice(0,-1),{...u,b:cut,surf:m[1],key:m[1]},{a:cut,b:u.b,surf:m[2],key:m[2],free:true}];
@@ -761,7 +788,7 @@ async function analyse(title,blocks,alive){
   for(const r of runs)if(r.kind==="h")r.u.forEach((u,i)=>{if(!u.free){words.add(u.key);if(i<r.u.length-1)nouns.add(u.key)}});
   for(const r of runs)if(r.kind==="h"&&!r.title){
     const u=r.u[r.u.length-1],m=!u.free&&u.key===u.surf&&u.surf.match(/^(.{2,})(으로|로|이|가|과|와|도|만|의|은|는|을|를|에)$/);
-    if(!m||!words.has(m[1])||nouns.has(u.key)||tkeys.has(u.key))continue;
+    if(!m||!(words.has(m[1])||(m[2]==="이"&&strange(u.surf)))||nouns.has(u.key)||tkeys.has(u.key))continue;
     const j=(m[1].charCodeAt(m[1].length-1)-0xAC00)%28,p=m[2];
     if(p==="로"?j===0||j===8:/^(이|과|은|을|으로)$/.test(p)?j>0:/^(가|와|는|를)$/.test(p)?j===0:true)u.alt=m[1];
   }
@@ -772,9 +799,15 @@ async function analyse(title,blocks,alive){
 /* ───────── 게임 ───────── */
 const NAMES={easy:"쉬움",normal:"보통",hard:"어려움"};
 let G=null, loadNo=0;
-const UNIT={h:1,x:1,d:.6,l:.58};
+const UNIT={h:1,x:1,d:.6};
 
+// 외국어 단어 하나를 통째로 덮는 사각형
+function seal(w){
+  const b=el("span","b seal"),n=[...w.replace(/\p{M}/gu,"")].length;
+  b.style.width=n*(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(w)?1:.58)+"em";b.title="외국어";return b;
+}
 function paint(r){
+  if(r.kind==="s"&&!G.over)return r.el.replaceChildren(seal(r.w));
   const f=document.createDocumentFragment(),n=r.w.length;let i=0,box=f,end=0;
   const st=k=>!r.open[k]?0:r.hot&&r.hot[k]?3:r.late&&r.late[k]?4:r.free[k]?1:2;
   while(i<n){
@@ -820,6 +853,7 @@ function spans(r,g){
 function find(label){
   const keys=label.split("+"),flat=keys.join(""),hits=[];
   for(const r of G.runs){
+    if(r.kind==="s")continue;
     if(flat.length>1&&r.kind==="h"){const h=spans(r,flat);if(h.length){hits.push(...h);continue}}
     for(let i=0;i+keys.length<=r.u.length;i++)
       if(keys.every((k,n)=>!r.u[i+n].free&&(r.u[i+n].key===k||r.u[i+n].alt===k))){const z=r.u[i+keys.length-1].b;hits.push([r,r.u[i].a,z-r.u[i].a]);i+=keys.length-1}
@@ -847,7 +881,9 @@ function guess(raw){
   if(G.answers.has(plain(text))){
     G.guesses.push({w:raw.trim(),n:0,win:true});return finish(true);
   }
-  const words=[...new Set((text.match(LEX)||[]).map(w=>norm(w).join("+")))],fresh=words.filter(w=>!G.guesses.some(g=>g.w===w));
+  const typed=(text.match(LEX)||[]).filter(w=>!isForeign(w));
+  if(!typed.length)return say("외국어는 열 수 없습니다. 한글이나 숫자를 넣어 주세요.","bad");
+  const words=[...new Set(typed.map(w=>norm(w).join("+")))],fresh=words.filter(w=>!G.guesses.some(g=>g.w===w));
   if(!fresh.length){select(words[0]);return say("이미 넣은 단어입니다.")}
   const todo=fresh.filter(w=>find(w).length||!FREE.has(w));
   if(!todo.length)return say(`‘${fresh[0]}’${eun(fresh[0])} 처음부터 공개된 말입니다.`);
@@ -858,7 +894,8 @@ function guess(raw){
   side();save();
 }
 const show=w=>w.replaceAll("+","");
-const titleOpen=()=>G.runs.every(r=>!r.title||!r.need||!r.open.includes(0));
+// 외국어를 뺀 제목이 모두 열렸는가. 맞힐 글자가 없는 제목은 제목 전체를 입력해야 끝난다
+const titleOpen=()=>{const t=G.runs.filter(r=>r.title&&r.need&&r.kind!=="s");return t.some(r=>r.free.includes(0))&&t.every(r=>!r.open.includes(0))};
 function select(w){
   const same=G.sel===w;G.sel=w;const hits=find(w);
   if(!same){G.cur=-1;light(hits)}
@@ -875,7 +912,7 @@ function side(){
     b.append(el("span","n",g.hint?"힌트":i+1-G.guesses.slice(0,i).filter(x=>x.hint).length),el("span","w",show(g.w)),el("span","c",g.win?"정답":g.n));
     b.onclick=()=>select(g.w.toLowerCase());li.append(b);ol.append(li);
   });
-  let a=0,o=0;for(const r of G.runs)if(!r.title)for(let i=0;i<r.w.length;i++)if(!r.free[i]){a++;if(r.open[i]&&!(r.late&&r.late[i]))o++}
+  let a=0,o=0;for(const r of G.runs)if(!r.title&&r.kind!=="s")for(let i=0;i<r.w.length;i++)if(!r.free[i]){a++;if(r.open[i]&&!(r.late&&r.late[i]))o++}
   $("cnt").textContent=`추측 ${tries()}번`+(hintsUsed()?` · 힌트 ${hintsUsed()}번`:"");
   $("pct").textContent=`${Math.floor(o/a*100)}% 공개`;
   lock(G.over);
@@ -981,11 +1018,12 @@ function route(){
 }
 
 /* ───────── 방법 예시 ─────────
-   [단어]는 가림, [+단어]는 방금 열림. |는 붙은 말의 경계 */
+   [단어]는 가림, [+단어]는 방금 열림, [#단어]는 외국어. |는 붙은 말의 경계 */
 function example(spec){
   const out=el("div","out");
   for(const p of spec.split(/(\[[^\]]+\])/)){
     if(p[0]!=="["){out.append(el("span","f",p));continue}
+    if(p[1]==="#"){out.append(seal(p.slice(2,-1)));continue}
     const g=el("span","g");
     p.slice(1,-1).split("|").forEach((w,i)=>{
       if(w[0]==="+")g.append(el("span","hot",w.slice(1)));
@@ -1000,6 +1038,7 @@ for(const [head,rows] of [
   ["같은 말은 모양이 달라도 함께 열립니다",[["태어난","[서울]에서 [+태어났]다. [부산]에서 [+태어난] [화가]"]]],
   ["밑줄 하나가 한 단어입니다. 색이 번갈아 나오면 나눠서도 열 수 있습니다",[["","[국민|투표]를 했다."],["투표","[국민|+투표]를 했다."],["국민투표","[+국민투표]를 했다."]]],
   ["단어의 일부로는 열리지 않습니다. ‘한국’으로 ‘한국어’는 그대로입니다",[["한국","[+한국]의 [한국어] [사전]"]]],
+  ["한글과 숫자가 아닌 외국어 단어는 진한 사각형 하나로 덮이고, 문제가 끝날 때까지 열리지 않습니다",[["","[고양이]([영어]: [#cat], [한자]: [#猫])"],["고양이","[+고양이]([영어]: [#cat], [한자]: [#猫])"]]],
   ["제목을 맞히면 끝납니다",[["","[국가|유산]",1],["국가유산","[+국가유산]",1]]]
 ]){
   $("ex").append(el("h3","",head));
