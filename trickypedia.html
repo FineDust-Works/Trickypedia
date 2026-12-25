@@ -3,7 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>trickypedia</title>
+<title>trickypedia - 위키백과 제목 맞히기</title>
+<meta name="description" content="먹칠된 위키백과 문서를 한 단어씩 벗겨 내고 제목을 맞히는 게임">
+<meta name="theme-color" content="#15181a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="trickypedia">
+<meta property="og:title" content="trickypedia - 위키백과 제목 맞히기">
+<meta property="og:description" content="먹칠된 위키백과 문서를 한 단어씩 벗겨 내고 제목을 맞히는 게임">
+<meta property="og:url" content="https://trickypedia.finedustworks.com/">
+<meta property="og:image" content="https://trickypedia.finedustworks.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
@@ -98,7 +112,8 @@ li.on .w{color:var(--mark)}
 .result strong{display:block;font-size:19px;margin-bottom:2px}
 .result .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .status{font:16px/1.7 var(--ui);color:var(--dim)}
-.status button{color:var(--ink);margin-top:12px}
+.status button{margin:12px 8px 0 0}
+.status button:not(.main){color:var(--ink)}
 .sk .b{animation:p 1.2s ease-in-out infinite alternate}
 @keyframes p{to{opacity:.4}}
 footer{font:13px/1.6 var(--ui);color:var(--dim);margin-top:48px;border-top:1px solid var(--line);padding-top:14px}
@@ -154,6 +169,7 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600
   <h1><i>tricky</i>pedia</h1>
   <p>먹칠된 위키백과 문서를 한 단어씩 벗겨 내고 제목을 맞히는 게임</p>
   <button class="main" id="bResume" hidden><b>이어하기</b><span></span></button>
+  <noscript><p>이 게임은 자바스크립트를 켜야 할 수 있습니다.</p></noscript>
   <h2>새 게임</h2>
   <div class="levels" id="levels">
     <button data-m="easy"><b>쉬움</b><span>김치, 태양, 세종처럼 누구나 아는 문서</span></button>
@@ -991,7 +1007,9 @@ function loading(){
 }
 function failed(e,retry){
   const a=$("art"),d=el("div","status"),b=el("button","","다시 시도");a.className="";
-  d.append(el("p","",e instanceof TypeError?"위키백과에 연결하지 못했습니다. 인터넷 연결을 확인하고, 미리보기 창이라면 파일을 내려받아 브라우저에서 열어 주세요.":e.message||"문서를 불러오지 못했습니다."),b);
+  d.append(el("p","",e instanceof TypeError?"위키백과에 연결하지 못했습니다. 인터넷 연결을 확인하고, 미리보기 창이라면 파일을 내려받아 브라우저에서 열어 주세요.":e.message||"문서를 불러오지 못했습니다."));
+  if(!e.final)d.append(b);                           // 다시 해도 같은 오류면 홈으로만 보낸다
+  const hm=el("button",e.final?"main":"","홈으로");hm.onclick=goHome;d.append(hm);
   b.onclick=retry;a.replaceChildren(d);
 }
 async function run(job,opt,retry){
@@ -1012,8 +1030,12 @@ function newGame(mode){
   run(()=>pickRandom(mode),{mode,push:true},()=>newGame(mode));
 }
 function route(){
-  const id=fromCode(location.hash.slice(1));
-  if(id)return run(()=>fetchPage("pageids="+id),{},route);
+  const code=location.hash.slice(1),id=fromCode(code);
+  if(code)return run(async()=>{
+    const p=id&&await fetchPage("pageids="+id);
+    if(!p)throw Object.assign(Error("이 코드에 맞는 문서가 없습니다. 코드를 다시 확인해 주세요."),{final:true});
+    return p;
+  },{},route);
   home();
 }
 
